@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SABLO — Har dukaan, ab aapke paas.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #e2e8f0;
+    }
+    .blue-btn {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+    }
+    .blue-btn:hover {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+    }
+    .glass-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.08);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-0 sm:p-4 text-slate-900">
+
+  <!-- Mobile App Container -->
+  <div id="sablo-app" class="w-full max-w-[430px] h-screen sm:h-[840px] bg-slate-50 sm:rounded-[32px] shadow-2xl border border-slate-200 flex flex-col overflow-hidden relative">
+
+    <!-- Direct Download Bar for Browser / App Viewers -->
+    <div class="bg-blue-50 border-b border-blue-100 px-3.5 py-1.5 flex items-center justify-between text-[10px] shrink-0 z-20">
+      <span class="font-bold text-blue-900">📥 SABLO Files:</span>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="downloadSabloHtmlFile()" class="blue-btn px-2.5 py-1 rounded-lg font-extrabold active:scale-95 transition">
+          ⬇ Download HTML
+        </button>
+        <button type="button" onclick="downloadSabloManifestFile()" class="bg-white text-blue-700 border border-blue-200 px-2 py-1 rounded-lg font-bold active:scale-95 transition">
+          Manifest
+        </button>
+      </div>
+    </div>
+
+    <!-- Maintenance Overlay (Controlled from Admin Settings) -->
+    <div id="maintenance-overlay" class="hidden absolute inset-0 z-50 bg-slate-900/95 text-white flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-blue-600 flex items-center justify-center text-3xl font-extrabold mb-4 shadow-lg">S</div>
+      <h2 id="maint-title" class="text-xl font-extrabold mb-2">SABLO Under Maintenance</h2>
+      <p id="maint-desc" class="text-sm text-slate-300 mb-6">Hum apne seller aur delivery partners ke saath system upgrade kar rahe hain. Jaldi hi wapas aayenge!</p>
+      <button onclick="toggleMaintenanceFromOverlay()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/20">
+        Admin: Turn Maintenance OFF
+      </button>
+    </div>
+
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 px-3.5 pt-3 pb-2.5 shrink-0 z-20">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand Logo & Tagline -->
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-9 h-9 rounded-xl blue-btn flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
+            S
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-base tracking-tight text-slate-900">SABLO</span>
+              <span id="role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                Customer
+              </span>
+            </div>
+            <p id="brand-tagline" class="text-[10px] text-slate-500 truncate font-medium">
+              Har dukaan, ab aapke paas.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: City/PIN + Language Toggle -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openPinModal()" class="flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 text-slate-800 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-slate-200 transition">
+            <span>📍</span>
+            <span id="header-location-text">Lucknow • 226001</span>
+          </button>
+
+          <button onclick="toggleLanguage()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1.5 rounded-xl text-[11px] font-extrabold transition" title="Switch Language">
+            <span id="lang-toggle-label">EN | हिं</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode / Role Switcher Bar -->
+      <div class="mt-2.5 flex items-center justify-between gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+        <button id="role-btn-customer" onclick="switchRole('customer')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white shadow-sm transition">
+          🛍️ <span data-i18n="roleCustomer">Shop</span>
+        </button>
+        <button id="role-btn-seller" onclick="switchRole('seller')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">
+          🏪 <span data-i18n="roleSeller">Seller Hub</span>
+        </button>
+        <button id="role-btn-admin" onclick="switchRole('admin')" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">
+          🛡️ <span data-i18n="roleAdmin">Admin</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content Area -->
+    <main id="main-scroll-area" class="flex-1 overflow-y-auto no-scrollbar p-3.5 space-y-4 pb-24">
+
+      <!-- ==================== CUSTOMER VIEW ==================== -->
+      <section id="view-customer" class="space-y-4">
+
+        <!-- Serviceability Banner -->
+        <div id="serviceability-banner" class="rounded-2xl p-3 bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+          <div class="flex items-start gap-2">
+            <span class="text-base mt-0.5">✅</span>
+            <div>
+              <p id="service-status-title" class="text-xs font-extrabold text-emerald-900">
+                Pan-India Delivery Available — Lucknow (226001)
+              </p>
+              <p id="service-status-sub" class="text-[11px] text-emerald-700">
+                Local & Pan-India sellers active • Instant PIN check enabled
+              </p>
+            </div>
+          </div>
+          <button onclick="openPinModal()" class="text-[11px] font-extrabold text-emerald-800 underline shrink-0">
+            Change
+          </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="relative">
+          <input id="search-input" oninput="renderProducts()" type="text" placeholder="Search fans, winter care, fashion, local shops..."
+            class="w-full bg-white border border-slate-200 rounded-2xl pl-9 pr-4 py-2.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm" />
+          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+        </div>
+
+        <!-- Hero Promo Card -->
+        <div class="rounded-2xl blue-btn p-4 text-white shadow-md relative overflow-hidden">
+          <div class="relative z-10">
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full mb-1.5">
+              Pan-India + Local Dukaan
+            </span>
+            <h1 id="hero-heading" class="text-lg font-extrabold leading-snug">
+              Apne shehar ki best dukaanein, ab seedha aapke phone par.
+            </h1>
+            <p id="hero-subtext" class="text-xs text-blue-100 mt-1">
+              Verified sellers, transparent shipping & platform fee, fast dispatch.
+            </p>
+            <div class="mt-3 flex items-center gap-2">
+              <button onclick="quickFilter('All')" class="bg-white text-blue-700 font-extrabold text-xs px-3.5 py-1.5 rounded-xl shadow-sm hover:bg-blue-50 transition">
+                Explore Store
+              </button>
+              <button onclick="switchRole('seller')" class="bg-blue-900/50 hover:bg-blue-900/70 text-white border border-white/25 font-bold text-xs px-3 py-1.5 rounded-xl transition">
+                + List Product
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 id="cat-heading" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Categories</h2>
+            <span id="product-count-label" class="text-[11px] font-bold text-blue-600">6 Items</span>
+          </div>
+          <div id="category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-1 gap-3"></div>
+
+        <!-- My Orders Section (Customer) -->
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+              <span>📦</span>
+              <span data-i18n="myOrders">My Orders</span>
+            </h3>
+            <span id="customer-order-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0</span>
+          </div>
+          <div id="customer-orders-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ==================== SELLER HUB VIEW ==================== -->
+      <section id="view-seller" class="hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 blue-btn text-white">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-bold text-blue-100 uppercase tracking-wider">SABLO Seller Hub</p>
+              <h2 class="text-lg font-extrabold mt-0.5">Apni Dukaan Online Layein</h2>
+            </div>
+            <span class="text-2xl">🏪</span>
+          </div>
+          <p class="text-xs text-blue-100 mt-1">
+            Add products, manage stock, and track incoming orders across serviceable PIN codes.
+          </p>
+        </div>
+
+        <!-- Seller Quick Metrics -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="glass-card rounded-2xl p-3 text-center">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Listings</p>
+            <p id="seller-stat-products" class="text-base font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3 text-center">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Orders</p>
+            <p id="seller-stat-orders" class="text-base font-extrabold text-blue-600 mt-0.5">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3 text-center">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Est. Payout</p>
+            <p id="seller-stat-payout" class="text-base font-extrabold text-emerald-600 mt-0.5">₹0</p>
+          </div>
+        </div>
+
+        <!-- Add New Product Form -->
+        <form onsubmit="handleAddProduct(event)" class="glass-card rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">➕ Add New Product Listing</h3>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Product Name *</label>
+            <input id="new-prod-name" required type="text" placeholder="e.g. Havells High-Speed Table Fan"
+              class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Price (₹) *</label>
+              <input id="new-prod-price" required type="number" min="1" placeholder="1499"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Stock Qty *</label>
+              <input id="new-prod-stock" required type="number" min="1" placeholder="25"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Category</label>
+              <select id="new-prod-cat" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Appliances">Appliances</option>
+                <option value="Winter Care">Winter Care</option>
+                <option value="Fashion">Fashion</option>
+                <option value="Home & Living">Home & Living</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Seller / Store Name</label>
+              <input id="new-prod-store" type="text" placeholder="e.g. Gomti Electronics"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Emoji / Badge Icon</label>
+            <input id="new-prod-icon" type="text" value="🛍️" maxlength="4"
+              class="w-24 border border-slate-200 rounded-xl px-3 py-2 text-xs text-center focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <button type="submit" class="w-full blue-btn py-2.5 rounded-xl text-xs font-extrabold shadow-sm transition">
+            Publish Product to SABLO
+          </button>
+        </form>
+
+        <!-- Seller Inventory & Order Queue -->
+        <div class="glass-card rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">📋 Seller Inventory & Stock</h3>
+          <div id="seller-inventory-list" class="space-y-2"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">🚚 Incoming Orders (Fulfillment)</h3>
+          <div id="seller-orders-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ==================== ADMIN CONSOLE VIEW ==================== -->
+      <section id="view-admin" class="hidden space-y-4">
+        <div class="rounded-2xl bg-slate-900 text-white p-4 shadow-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400">Founder & Ops Control</span>
+              <h2 class="text-lg font-extrabold mt-0.5">SABLO Admin Console</h2>
+            </div>
+            <span class="text-2xl">🛡️</span>
+          </div>
+          <p class="text-xs text-slate-300 mt-1">
+            Monitor GMV, configure dynamic shipping & platform fees, manage PIN serviceability, and control orders.
+          </p>
+        </div>
+
+        <!-- Admin KPI Cards -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="glass-card rounded-2xl p-3">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total GMV</p>
+            <p id="admin-gmv" class="text-lg font-extrabold text-slate-900 mt-0.5">₹0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Platform Revenue</p>
+            <p id="admin-platform-rev" class="text-lg font-extrabold text-blue-600 mt-0.5">₹0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Total Orders</p>
+            <p id="admin-total-orders" class="text-lg font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="glass-card rounded-2xl p-3">
+            <p class="text-[10px] font-bold text-slate-500 uppercase">Active SKUs</p>
+            <p id="admin-total-skus" class="text-lg font-extrabold text-emerald-600 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- Fee & Shipping Rules Config -->
+        <div class="glass-card rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">⚙️ Dynamic Fee & Shipping Rules</h3>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Base Shipping (₹)</label>
+              <input id="cfg-base-shipping" type="number" min="0"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Free Ship Above (₹)</label>
+              <input id="cfg-free-ship-min" type="number" min="0"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Platform Fee (₹)</label>
+              <input id="cfg-platform-fee" type="number" min="0"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Serviceable PINs</label>
+              <input id="cfg-service-pins" type="text" placeholder="226001,110001,400001"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs font-bold text-slate-700">Maintenance Mode</span>
+            <input id="cfg-maintenance" type="checkbox" class="w-4 h-4 accent-blue-600 rounded" />
+          </div>
+
+          <button onclick="saveAdminConfig()" class="w-full blue-btn py-2 rounded-xl text-xs font-extrabold transition">
+            Save Platform Rules
+          </button>
+        </div>
+
+        <!-- Admin All Orders Control -->
+        <div class="glass-card rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-900">📦 All Marketplace Orders</h3>
+          <div id="admin-orders-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Reset Demo Data -->
+        <button onclick="resetDemoState()" class="w-full py-2.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">
+          Reset Demo Store Data
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Floating Cart Bar (Visible when items in cart) -->
+    <div id="floating-cart-bar" class="hidden absolute bottom-3 left-3.5 right-3.5 z-30">
+      <button onclick="openCartModal()" class="w-full blue-btn text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between active:scale-[0.99] transition">
+        <div class="flex items-center gap-2.5">
+          <span id="cart-bar-badge" class="bg-white text-blue-700 font-extrabold text-xs px-2.5 py-1 rounded-xl">
+            1 item
+          </span>
+          <div class="text-left">
+            <p id="cart-bar-total" class="text-sm font-extrabold leading-tight">₹0</p>
+            <p class="text-[10px] text-blue-100">Tap to review cart & checkout</p>
+          </div>
+        </div>
+        <span class="text-x
